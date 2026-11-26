@@ -1,7 +1,14 @@
 package com.dunda.app.ui.screens
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Favorite
@@ -52,6 +60,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.dunda.app.player.RepeatMode
+import com.dunda.app.ui.components.rememberArtColors
 import com.dunda.app.viewmodel.MusicViewModel
 import com.dunda.app.viewmodel.PlayerViewModel
 
@@ -92,7 +104,22 @@ fun NowPlayingScreen(
         allSongs.firstOrNull { it.id == playing.id } ?: playing
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    // The song colors the room: a wash pulled from the album art, deepest at
+    // the top, settling into the normal background at the bottom.
+    val artColors = rememberArtColors(song?.albumArtUri)
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val roomGradient = Brush.verticalGradient(
+        0f to artColors.muted.copy(alpha = 0.60f),
+        0.45f to artColors.vibrant.copy(alpha = 0.16f),
+        1f to backgroundColor,
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backgroundColor)
+            .background(roomGradient)
+    ) {
         val sleepTimer by playerViewModel.sleepTimer.collectAsState()
         var showSleepDialog by remember { mutableStateOf(false) }
 
@@ -120,7 +147,7 @@ fun NowPlayingScreen(
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.background
+                containerColor = Color.Transparent
             )
         )
 
@@ -186,40 +213,63 @@ fun NowPlayingScreen(
             verticalArrangement = Arrangement.Center
         ) {
             // Album art (falls back to a music-note tile). Swipe left/right
-            // to skip to the next/previous song.
+            // to skip to the next/previous song. While playing, a glow in the
+            // art's own color breathes behind it; pausing freezes the glow
+            // and lets the art settle back slightly.
             var dragTotal by remember { mutableStateOf(0f) }
-            SubcomposeAsyncImage(
-                model = song.albumArtUri,
-                contentDescription = "Album art",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(280.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .pointerInput(Unit) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { dragTotal = 0f },
-                            onDragEnd = {
-                                if (dragTotal < -120f) playerViewModel.skipNext()
-                                else if (dragTotal > 120f) playerViewModel.skipPrevious()
-                            }
-                        ) { _, dragAmount -> dragTotal += dragAmount }
-                    },
-                error = {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.MusicNote,
-                            contentDescription = null,
-                            modifier = Modifier.size(96.dp),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                        )
-                    }
-                }
+            val breathing = rememberInfiniteTransition(label = "glow")
+            val pulse by breathing.animateFloat(
+                0.90f, 1.10f,
+                infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
+                label = "pulse",
             )
+            val glowScale = if (isPlaying) pulse else 0.95f
+            val artScale by animateFloatAsState(if (isPlaying) 1f else 0.94f, label = "artScale")
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(330.dp)
+                        .graphicsLayer { scaleX = glowScale; scaleY = glowScale }
+                        .background(
+                            Brush.radialGradient(
+                                listOf(artColors.vibrant.copy(alpha = 0.40f), Color.Transparent)
+                            )
+                        )
+                )
+                SubcomposeAsyncImage(
+                    model = song.albumArtUri,
+                    contentDescription = "Album art",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(280.dp)
+                        .graphicsLayer { scaleX = artScale; scaleY = artScale }
+                        .clip(RoundedCornerShape(16.dp))
+                        .pointerInput(Unit) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { dragTotal = 0f },
+                                onDragEnd = {
+                                    if (dragTotal < -120f) playerViewModel.skipNext()
+                                    else if (dragTotal > 120f) playerViewModel.skipPrevious()
+                                }
+                            ) { _, dragAmount -> dragTotal += dragAmount }
+                        },
+                    error = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.MusicNote,
+                                contentDescription = null,
+                                modifier = Modifier.size(96.dp),
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            )
+                        }
+                    }
+                )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -235,7 +285,7 @@ fun NowPlayingScreen(
             Text(
                 text = artistDisplayName(song.artist),
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = artColors.vibrant,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -272,8 +322,8 @@ fun NowPlayingScreen(
                 enabled = duration > 0,
                 modifier = Modifier.fillMaxWidth(),
                 colors = SliderDefaults.colors(
-                    thumbColor = MaterialTheme.colorScheme.primary,
-                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                    thumbColor = artColors.vibrant,
+                    activeTrackColor = artColors.vibrant,
                     inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
                 )
             )
@@ -293,7 +343,7 @@ fun NowPlayingScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val activeColor = MaterialTheme.colorScheme.primary
+            val activeColor = artColors.vibrant
             val inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
 
             Row(
@@ -315,13 +365,21 @@ fun NowPlayingScreen(
                         modifier = Modifier.size(36.dp)
                     )
                 }
-                FilledIconButton(
-                    onClick = { playerViewModel.playPause() },
-                    modifier = Modifier.size(72.dp)
+                // Play button wears the song's colors too
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(listOf(artColors.vibrant, artColors.muted))
+                        )
+                        .clickable { playerViewModel.playPause() },
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                         contentDescription = if (isPlaying) "Pause" else "Play",
+                        tint = artColors.onVibrant,
                         modifier = Modifier.size(40.dp)
                     )
                 }
@@ -348,10 +406,26 @@ fun NowPlayingScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            var showAddToPlaylist by remember { mutableStateOf(false) }
+            if (showAddToPlaylist) {
+                com.dunda.app.ui.components.AddToPlaylistDialog(
+                    song = song,
+                    musicViewModel = musicViewModel,
+                    onDismiss = { showAddToPlaylist = false }
+                )
+            }
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(24.dp)
             ) {
+                IconButton(onClick = { showAddToPlaylist = true }) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.PlaylistAdd,
+                        contentDescription = "Add to playlist",
+                        tint = inactiveColor
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { playerViewModel.toggleSoloMode() }) {
                         Icon(

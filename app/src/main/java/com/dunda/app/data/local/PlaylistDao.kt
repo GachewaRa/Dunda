@@ -52,6 +52,9 @@ interface PlaylistDao {
     @Query("SELECT songId FROM playlist_songs WHERE playlistId = :playlistId ORDER BY position ASC")
     fun getSongIdsForPlaylist(playlistId: Long): Flow<List<Long>>
 
+    @Query("SELECT playlistId FROM playlist_songs WHERE songId = :songId")
+    fun getPlaylistIdsForSong(songId: Long): Flow<List<Long>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylistSong(playlistSong: PlaylistSong)
 

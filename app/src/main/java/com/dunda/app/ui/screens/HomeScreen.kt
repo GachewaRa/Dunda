@@ -52,6 +52,7 @@ import com.dunda.app.ui.components.SongItem
 import com.dunda.app.data.model.SortMode
 import com.dunda.app.viewmodel.MusicViewModel
 import com.dunda.app.viewmodel.PlayerViewModel
+import com.dunda.app.ui.components.AddToPlaylistDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +67,15 @@ fun HomeScreen(
     val sortMode by musicViewModel.sortMode.collectAsState()
     val isLoading by musicViewModel.isLoading.collectAsState()
     val currentSong by playerViewModel.currentSong.collectAsState()
+    val isPlaying by playerViewModel.isPlaying.collectAsState()
+    var addToPlaylistFor by remember { mutableStateOf<Song?>(null) }
+    addToPlaylistFor?.let { dialogSong ->
+        AddToPlaylistDialog(
+            song = dialogSong,
+            musicViewModel = musicViewModel,
+            onDismiss = { addToPlaylistFor = null }
+        )
+    }
     val playlists by musicViewModel.playlists.collectAsState()
     val playCounts by musicViewModel.playCounts.collectAsState()
 
@@ -264,7 +274,7 @@ fun HomeScreen(
                     SongItem(
                         song = song,
                         isCurrentSong = song.id == currentSong?.id,
-                        playlists = playlists,
+                        isPlaying = isPlaying,
                         playCount = playCounts[song.id] ?: 0,
                         isSelected = song.id in selectedIds,
                         onClick = {
@@ -279,9 +289,7 @@ fun HomeScreen(
                             }
                         },
                         onLongClick = { selectedIds = selectedIds + song.id },
-                        onAddToPlaylist = { playlistId ->
-                            musicViewModel.addSongToPlaylist(playlistId, song.id)
-                        },
+                        onAddToPlaylist = { addToPlaylistFor = song },
                         onToggleFavourite = { musicViewModel.toggleFavourite(song) },
                         onEditInfo = { songToEdit = song },
                         onPlayNext = { playerViewModel.playNext(song) },

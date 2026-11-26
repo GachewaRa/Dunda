@@ -94,6 +94,9 @@ class MusicRepository(context: Context) {
         return playlistDao.getSongIdsForPlaylist(playlistId)
     }
 
+    fun playlistIdsForSong(songId: Long): Flow<List<Long>> =
+        playlistDao.getPlaylistIdsForSong(songId)
+
     suspend fun addSongToPlaylist(playlistId: Long, songId: Long) {
         playlistDao.addSongToPlaylist(playlistId, songId)
     }

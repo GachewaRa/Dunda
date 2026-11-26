@@ -7,6 +7,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.dunda.app.ui.screens.AddSongsScreen
 import com.dunda.app.ui.screens.AlbumDetailScreen
 import com.dunda.app.ui.screens.AlbumsScreen
 import com.dunda.app.ui.screens.ArtistDetailScreen
@@ -34,7 +35,11 @@ object Routes {
     const val ALBUM_DETAIL = "album/{albumName}"
     const val QUEUE = "queue"
 
+    const val PLAYLIST_ADD_SONGS = "playlist/{playlistId}/add"
+
     fun playlistDetail(playlistId: Long) = "playlist/$playlistId"
+
+    fun playlistAddSongs(playlistId: Long) = "playlist/$playlistId/add"
 
     /** Artist names may contain any character — always travel encoded. */
     fun artistDetail(artistName: String) = "artist/${Uri.encode(artistName)}"
@@ -81,7 +86,20 @@ fun DundaNavGraph(
                 musicViewModel = musicViewModel,
                 playerViewModel = playerViewModel,
                 onBack = { navController.popBackStack() },
-                onOpenNowPlaying = { navController.navigate(Routes.NOW_PLAYING) }
+                onOpenNowPlaying = { navController.navigate(Routes.NOW_PLAYING) },
+                onAddSongs = { navController.navigate(Routes.playlistAddSongs(playlistId)) }
+            )
+        }
+
+        composable(
+            route = Routes.PLAYLIST_ADD_SONGS,
+            arguments = listOf(navArgument("playlistId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val playlistId = backStackEntry.arguments?.getLong("playlistId") ?: return@composable
+            AddSongsScreen(
+                playlistId = playlistId,
+                musicViewModel = musicViewModel,
+                onBack = { navController.popBackStack() }
             )
         }
 

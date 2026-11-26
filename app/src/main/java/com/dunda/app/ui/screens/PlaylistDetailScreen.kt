@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.DropdownMenu
@@ -35,6 +36,8 @@ import com.dunda.app.data.model.SortMode
 import com.dunda.app.ui.components.SongItem
 import com.dunda.app.viewmodel.MusicViewModel
 import com.dunda.app.viewmodel.PlayerViewModel
+import com.dunda.app.ui.components.AddToPlaylistDialog
+import com.dunda.app.data.model.Song
 
 /** IDs for the built-in virtual playlists (never collide with Room's ids > 0). */
 const val FAVOURITES_PLAYLIST_ID = -1L
@@ -62,7 +65,8 @@ fun PlaylistDetailScreen(
     musicViewModel: MusicViewModel,
     playerViewModel: PlayerViewModel,
     onBack: () -> Unit,
-    onOpenNowPlaying: () -> Unit = {}
+    onOpenNowPlaying: () -> Unit = {},
+    onAddSongs: () -> Unit = {}
 ) {
     val isVirtual = playlistId < 0
 
@@ -74,6 +78,15 @@ fun PlaylistDetailScreen(
     val favourites by musicViewModel.favourites.collectAsState()
     val playCounts by musicViewModel.playCounts.collectAsState()
     val currentSong by playerViewModel.currentSong.collectAsState()
+    val isPlaying by playerViewModel.isPlaying.collectAsState()
+    var addToPlaylistFor by remember { mutableStateOf<Song?>(null) }
+    addToPlaylistFor?.let { dialogSong ->
+        AddToPlaylistDialog(
+            song = dialogSong,
+            musicViewModel = musicViewModel,
+            onDismiss = { addToPlaylistFor = null }
+        )
+    }
 
     val title = when (playlistId) {
         FAVOURITES_PLAYLIST_ID -> "Favourites"
@@ -127,6 +140,15 @@ fun PlaylistDetailScreen(
                 }
             },
             actions = {
+                // Virtual playlists (Favourites etc.) fill themselves
+                if (!isVirtual) {
+                    IconButton(onClick = onAddSongs) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.PlaylistAdd,
+                            contentDescription = "Add songs"
+                        )
+                    }
+                }
                 IconButton(onClick = { showSortMenu = true }) {
                     Icon(Icons.Default.FilterList, contentDescription = "Sort")
                 }
@@ -184,7 +206,7 @@ fun PlaylistDetailScreen(
                             "No favourites yet.\nTap the heart on any song to add it."
                         MOST_PLAYED_PLAYLIST_ID ->
                             "No plays logged yet.\nThis playlist fills up as you listen."
-                        else -> "No songs in this playlist.\nAdd songs from the home screen."
+                        else -> "No songs in this playlist.\nTap the add-songs button up top to fill it."
                     },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -200,11 +222,13 @@ fun PlaylistDetailScreen(
                     SongItem(
                         song = song,
                         isCurrentSong = song.id == currentSong?.id,
+                        isPlaying = isPlaying,
                         playCount = playCounts[song.id] ?: 0,
                         onClick = {
                             playerViewModel.playSong(song, displayedSongs)
                             onOpenNowPlaying()
                         },
+                        onAddToPlaylist = { addToPlaylistFor = song },
                         // Only real playlists have removable membership
                         onRemoveFromPlaylist = if (!isVirtual) {
                             { musicViewModel.removeSongFromPlaylist(playlistId, song.id) }

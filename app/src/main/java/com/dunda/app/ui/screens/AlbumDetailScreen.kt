@@ -25,6 +25,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.dunda.app.ui.components.SongItem
 import com.dunda.app.viewmodel.MusicViewModel
 import com.dunda.app.viewmodel.PlayerViewModel
+import com.dunda.app.ui.components.AddToPlaylistDialog
+import com.dunda.app.data.model.Song
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +43,15 @@ fun AlbumDetailScreen(
     val playlists by musicViewModel.playlists.collectAsState()
     val playCounts by musicViewModel.playCounts.collectAsState()
     val currentSong by playerViewModel.currentSong.collectAsState()
+    val isPlaying by playerViewModel.isPlaying.collectAsState()
+    var addToPlaylistFor by remember { mutableStateOf<Song?>(null) }
+    addToPlaylistFor?.let { dialogSong ->
+        AddToPlaylistDialog(
+            song = dialogSong,
+            musicViewModel = musicViewModel,
+            onDismiss = { addToPlaylistFor = null }
+        )
+    }
 
     val albumSongs = remember(allSongs, albumName) {
         allSongs.filter { it.album == albumName }.sortedBy { it.title.lowercase() }
@@ -92,15 +105,13 @@ fun AlbumDetailScreen(
                 SongItem(
                     song = song,
                     isCurrentSong = song.id == currentSong?.id,
-                    playlists = playlists,
+                        isPlaying = isPlaying,
                     playCount = playCounts[song.id] ?: 0,
                     onClick = {
                         playerViewModel.playSong(song, albumSongs)
                         onOpenNowPlaying()
                     },
-                    onAddToPlaylist = { playlistId ->
-                        musicViewModel.addSongToPlaylist(playlistId, song.id)
-                    },
+                    onAddToPlaylist = { addToPlaylistFor = song },
                     onToggleFavourite = { musicViewModel.toggleFavourite(song) }
                 )
             }

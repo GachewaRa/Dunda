@@ -97,9 +97,17 @@ class MediaScanner(private val context: Context) {
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id
                 )
 
-                val albumArtUri = ContentUris.withAppendedId(
-                    Uri.parse("content://media/external/audio/albumart"), albumId
-                )
+                // Per-SONG artwork (the song's own embedded art), not the
+                // shared per-album URI: with loose "albums" (downloads all
+                // landing in one bucket), album-level art would paint one
+                // song's cover onto every song in the bucket.
+                val albumArtUri = if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    Uri.parse("content://media/external/audio/media/$id/albumart")
+                } else {
+                    ContentUris.withAppendedId(
+                        Uri.parse("content://media/external/audio/albumart"), albumId
+                    )
+                }
 
                 songs.add(
                     Song(

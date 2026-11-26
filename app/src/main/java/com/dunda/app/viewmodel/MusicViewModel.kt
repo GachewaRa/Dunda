@@ -205,4 +205,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun getPlaylistSongIds(playlistId: Long) = repository.getPlaylistSongIds(playlistId)
+
+    /** Which playlists already contain this song (for membership-aware add dialogs). */
+    fun playlistIdsForSong(songId: Long) = repository.playlistIdsForSong(songId)
 }

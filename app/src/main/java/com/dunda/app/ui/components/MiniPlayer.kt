@@ -3,9 +3,12 @@ package com.dunda.app.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,11 +42,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.SubcomposeAsyncImage
 import com.dunda.app.data.model.Song
 import com.dunda.app.player.RepeatMode
 
@@ -82,6 +90,8 @@ fun MiniPlayer(
         modifier = modifier
     ) {
         song?.let { currentSong ->
+            // Accent follows the album art, like the full player screen
+            val artColors = rememberArtColors(currentSong.albumArtUri)
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 tonalElevation = 4.dp,
@@ -122,8 +132,8 @@ fun MiniPlayer(
                                 .height(24.dp)
                                 .padding(horizontal = 8.dp),
                             colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                thumbColor = artColors.vibrant,
+                                activeTrackColor = artColors.vibrant,
                                 inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
                             )
                         )
@@ -152,13 +162,49 @@ fun MiniPlayer(
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Song icon
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
-                            contentDescription = null,
-                            modifier = Modifier.size(40.dp).padding(4.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                        // Album art thumb with dancing bars while playing
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SubcomposeAsyncImage(
+                                model = currentSong.albumArtUri,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                                error = {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(MaterialTheme.colorScheme.surface),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.MusicNote,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(22.dp),
+                                            tint = artColors.vibrant
+                                        )
+                                    }
+                                }
+                            )
+                            if (isPlaying) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color.Black.copy(alpha = 0.40f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    EqualizerBars(
+                                        color = Color.White,
+                                        animating = true,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
 
                         Spacer(modifier = Modifier.width(8.dp))
 

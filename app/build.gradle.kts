@@ -102,6 +102,9 @@ dependencies {
     // Coil (album art)
     implementation(libs.coil.compose)
 
+    // Palette (album-art-derived player colors)
+    implementation(libs.androidx.palette)
+
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

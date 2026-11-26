@@ -3,7 +3,9 @@ package com.dunda.app.ui.components
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,9 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.dunda.app.data.model.Playlist
+import coil.compose.SubcomposeAsyncImage
 import com.dunda.app.data.model.Song
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -41,12 +45,13 @@ import com.dunda.app.data.model.Song
 fun SongItem(
     song: Song,
     isCurrentSong: Boolean = false,
-    playlists: List<Playlist> = emptyList(),
+    isPlaying: Boolean = false,
     playCount: Int? = null,
     isSelected: Boolean = false,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    onAddToPlaylist: ((Long) -> Unit)? = null,
+    /** Opens the membership-aware add-to-playlist dialog (hosted by the screen). */
+    onAddToPlaylist: (() -> Unit)? = null,
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onToggleFavourite: (() -> Unit)? = null,
     onEditInfo: (() -> Unit)? = null,
@@ -66,17 +71,65 @@ fun SongItem(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Album art placeholder; selection check when selected
-        Icon(
-            imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.MusicNote,
-            contentDescription = if (isSelected) "Selected" else null,
+        // Real album art (music-note tile when a song has none). The playing
+        // song gets dancing equalizer bars over a scrim — frozen when paused.
+        Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .padding(8.dp),
-            tint = if (isSelected || isCurrentSong) MaterialTheme.colorScheme.primary
-                   else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-        )
+                .clip(RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isSelected) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.CheckCircle,
+                        contentDescription = "Selected",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            } else {
+                SubcomposeAsyncImage(
+                    model = song.albumArtUri,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    error = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.MusicNote,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                            )
+                        }
+                    }
+                )
+                if (isCurrentSong) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.45f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        EqualizerBars(
+                            color = MaterialTheme.colorScheme.primary,
+                            animating = isPlaying,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.width(12.dp))
 
@@ -129,7 +182,7 @@ fun SongItem(
         }
 
         // More options (edit info / queue / add to / remove from playlist)
-        val hasAddMenu = onAddToPlaylist != null && playlists.isNotEmpty()
+        val hasAddMenu = onAddToPlaylist != null
         if (hasAddMenu || onRemoveFromPlaylist != null || onEditInfo != null ||
             onPlayNext != null || onAddToQueue != null
         ) {
@@ -173,15 +226,13 @@ fun SongItem(
                     )
                 }
                 if (hasAddMenu) {
-                    playlists.forEach { playlist ->
-                        DropdownMenuItem(
-                            text = { Text("Add to ${playlist.name}") },
-                            onClick = {
-                                onAddToPlaylist?.invoke(playlist.id)
-                                showMenu = false
-                            }
-                        )
-                    }
+                    DropdownMenuItem(
+                        text = { Text("Add to playlist…") },
+                        onClick = {
+                            onAddToPlaylist?.invoke()
+                            showMenu = false
+                        }
+                    )
                 }
                 if (onRemoveFromPlaylist != null) {
                     DropdownMenuItem(
