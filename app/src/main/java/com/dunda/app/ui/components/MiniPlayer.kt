@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -91,7 +90,9 @@ fun MiniPlayer(
     ) {
         song?.let { currentSong ->
             // Accent follows the album art, like the full player screen
-            val artColors = rememberArtColors(currentSong.albumArtUri)
+            val artColors = rememberArtColors(
+                currentSong.albumArtUri, currentSong.title, currentSong.artist
+            )
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 tonalElevation = 4.dp,
@@ -175,19 +176,7 @@ fun MiniPlayer(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                                 error = {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(MaterialTheme.colorScheme.surface),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.MusicNote,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(22.dp),
-                                            tint = artColors.vibrant
-                                        )
-                                    }
+                                    GeneratedCover(currentSong.title, currentSong.artist)
                                 }
                             )
                             if (isPlaying) {

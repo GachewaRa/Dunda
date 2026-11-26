@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.dunda.app.player.RepeatMode
+import com.dunda.app.ui.components.GeneratedCover
 import com.dunda.app.ui.components.rememberArtColors
 import com.dunda.app.viewmodel.MusicViewModel
 import com.dunda.app.viewmodel.PlayerViewModel
@@ -106,7 +107,7 @@ fun NowPlayingScreen(
 
     // The song colors the room: a wash pulled from the album art, deepest at
     // the top, settling into the normal background at the bottom.
-    val artColors = rememberArtColors(song?.albumArtUri)
+    val artColors = rememberArtColors(song?.albumArtUri, song?.title, song?.artist)
     val backgroundColor = MaterialTheme.colorScheme.background
     val roomGradient = Brush.verticalGradient(
         0f to artColors.muted.copy(alpha = 0.60f),
@@ -253,21 +254,7 @@ fun NowPlayingScreen(
                                 }
                             ) { _, dragAmount -> dragTotal += dragAmount }
                         },
-                    error = {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.MusicNote,
-                                contentDescription = null,
-                                modifier = Modifier.size(96.dp),
-                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                            )
-                        }
-                    }
+                    error = { GeneratedCover(song.title, song.artist) }
                 )
             }
 

@@ -58,6 +58,7 @@ statistics.
 | 43 | Per-song artwork URIs (API 29+): each song shows its own embedded art, never a shared "album" bucket's cover | ✅ Done | `MediaScanner` |
 | 44 | Seamless playlist membership: "Add to playlist…" from any list row's menu and from Now Playing opens a membership-aware dialog — every playlist with a checkbox, tick adds / untick removes instantly, plus inline "New playlist"; duplicates impossible (PK + REPLACE) | ✅ Done | `AddToPlaylistDialog`, `SongItem`, `NowPlayingScreen`, `PlaylistDao.getPlaylistIdsForSong` |
 | 45 | Playlist "Add songs" picker: button on every real playlist opens the full library with live search and checkboxes; current members arrive ticked, toggling applies instantly, header shows live count | ✅ Done | `AddSongsScreen`, route `playlist/{id}/add` |
+| 46 | Generated covers for art-less songs: deterministic per-song tile (seeded hue gradient + color blooms + vinyl ring + title initial) replaces the grey music-note fallback everywhere art is shown (rows, mini player, Now Playing, Add-songs picker); the player's glow/accents use the same seeded palette, so generated covers color the screen like real art | ✅ Done | `GeneratedCover`, `ArtColors.rememberArtColors` (seedTitle/seedArtist) |
 
 > Statuses reflect code + JVM unit tests (`app/src/test/`). On-device verification
 > (crossfade feel, notification controls) is tracked separately by the user.

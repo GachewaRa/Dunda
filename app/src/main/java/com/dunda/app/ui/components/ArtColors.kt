@@ -34,7 +34,12 @@ data class ArtColors(
 }
 
 @Composable
-fun rememberArtColors(model: Any?): ArtColors {
+fun rememberArtColors(
+    model: Any?,
+    /** When set, art-less songs fall back to their generated-cover palette. */
+    seedTitle: String? = null,
+    seedArtist: String? = null,
+): ArtColors {
     val context = LocalContext.current
     var extracted by remember { mutableStateOf<Pair<Color, Color>?>(null) }
 
@@ -59,8 +64,12 @@ fun rememberArtColors(model: Any?): ArtColors {
         }
     }
 
-    val fallbackVibrant = MaterialTheme.colorScheme.primary
-    val fallbackMuted = MaterialTheme.colorScheme.surfaceVariant
+    // Seeded fallback matches GeneratedCover, so glow and cover agree.
+    val seeded = if (seedTitle != null) {
+        remember(seedTitle, seedArtist) { generatedCoverColors(seedTitle, seedArtist ?: "") }
+    } else null
+    val fallbackVibrant = seeded?.first ?: MaterialTheme.colorScheme.primary
+    val fallbackMuted = seeded?.second ?: MaterialTheme.colorScheme.surfaceVariant
     val vibrant by animateColorAsState(
         extracted?.first ?: fallbackVibrant, tween(700), label = "artVibrant"
     )
